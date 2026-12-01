@@ -24,6 +24,7 @@
 | 后端 | Spring Boot 3.5 + MyBatis-Plus 3.5 + MySQL 8 |
 | 前端 | Vue 3 + Vite 5 + Vant 4（移动端优先） |
 | 数据库 | MySQL 8，四张表：学习卡 / 卡片进度 / 每日任务 / 打卡记录 |
+| JDK | **Java 17**（Spring Boot 3.2 最低要求；服务器默认 JDK 8 不可用，须用 JDK 17 绝对路径） |
 
 ## 本地启动
 
@@ -54,6 +55,12 @@ mvn spring-boot:run
 ```
 
 默认运行在 `http://localhost:8080`。
+
+> **JDK 注意**：本机 `JAVA_HOME` 若指向 JDK 8，编译/启动会报 `--release` 无效。必须临时切到 JDK 17：
+> ```bash
+> JAVA_HOME="C:\Program Files\Java\jdk-17" mvn package -DskipTests
+> ```
+> 服务器上默认 `/usr/bin/java` 也是 JDK 8，务必用绝对路径 `/usr/lib/jvm/java-17-openjdk-amd64/bin/java` 启动。详见 [`deploy/DEPLOY-JDK17.md`](deploy/DEPLOY-JDK17.md)。
 
 ### 4. 启动前端
 

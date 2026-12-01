@@ -1,5 +1,6 @@
-# 本地数据库配置（密码不入库，按约定）
+# 本地/生产数据库配置（密码不入库，按约定）
 server/src/main/resources/application.yml
+server/src/main/resources/application-prod.yml
 
 # Java
 target/

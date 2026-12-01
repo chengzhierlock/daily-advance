@@ -1,0 +1,22 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    # 部署时改成服务器 MySQL 实际地址与库名
+    url: jdbc:mysql://127.0.0.1:3306/daily_advance?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: daily_advance
+    password: 这里改成服务器的数据库密码
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  daily-new: 6
+  max-review: 20
+  practice-count: 3
+
+# 用法：复制本文件为 application-prod.yml 后填真实密码
+# application-prod.yml 已 gitignore，不会进仓库
