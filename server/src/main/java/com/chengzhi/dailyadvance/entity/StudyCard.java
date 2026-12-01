@@ -16,6 +16,7 @@ public class StudyCard {
 
     private String subject;
     private String category;
+    private Long chapterId;
     private String cardType;
     private String chapter;
     private String question;

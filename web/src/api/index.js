@@ -26,6 +26,7 @@ export const getCalendar = (year, month, subject = subj()) =>
   request.get('/checkin/calendar', { params: { subject, year, month } }).then((r) => r.data.data)
 export const getCards = (params) => request.get('/cards', { params }).then((r) => r.data.data)
 export const createCard = (data) => request.post('/cards', data).then((r) => r.data.data)
+export const getChapters = (subject = subj()) => request.get('/chapters', { params: { subject } }).then((r) => r.data.data)
 
 // AI
 export const getAiStatus = () => request.get('/ai/status').then((r) => r.data.data)

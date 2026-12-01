@@ -18,6 +18,17 @@ public class TodayVO {
     private Progress progress;
     /** 三科卡片数，供科目切换器显示角标：[{subject:'408', total:68, learned:6}, ...] */
     private List<Map<String, Object>> subjects;
+    /** 当前正在学的章节 */
+    private ChapterInfo currentChapter;
+
+    @Data
+    public static class ChapterInfo {
+        private Long chapterId;
+        private String category;
+        private Integer chapterNo;
+        private String name;
+        private String label;
+    }
 
     @Data
     public static class TaskVO {

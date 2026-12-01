@@ -7,11 +7,27 @@ CREATE DATABASE IF NOT EXISTS daily_advance
   DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE daily_advance;
 
--- 1. 学习卡（三科共用，subject 区分）
+-- 1. 章节骨架（按讲义/大纲，按章推进的依据）
+CREATE TABLE IF NOT EXISTS chapter (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  subject VARCHAR(20) NOT NULL COMMENT '科目: 408 / MATH / POLITICS',
+  category VARCHAR(50) NOT NULL COMMENT '分类: 数据结构/操作系统/... 或 高等数学/线性代数/...',
+  chapter_no INT NOT NULL COMMENT '分类内章序号',
+  name VARCHAR(100) NOT NULL COMMENT '章节名',
+  sort_order INT NOT NULL DEFAULT 0 COMMENT '科目内全局推进顺序',
+  status TINYINT NOT NULL DEFAULT 1 COMMENT '1启用 0停用',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_sub_cat_no (subject, category, chapter_no),
+  KEY idx_subject_order (subject, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='章节骨架（按讲义/大纲）';
+
+-- 2. 学习卡（三科共用，subject 区分，挂到章节）
 CREATE TABLE IF NOT EXISTS study_card (
   id BIGINT NOT NULL AUTO_INCREMENT COMMENT '卡片ID',
   subject VARCHAR(20) NOT NULL COMMENT '科目: 408 / MATH / POLITICS',
   category VARCHAR(50) DEFAULT NULL COMMENT '科目内分类: 数据结构/计组/OS/计网',
+  chapter_id BIGINT DEFAULT NULL COMMENT '归属章节 chapter.id',
   card_type VARCHAR(20) NOT NULL DEFAULT 'KNOWLEDGE' COMMENT 'KNOWLEDGE知识点 / QUESTION问答题（需AI判分）',
   chapter VARCHAR(100) DEFAULT NULL COMMENT '章节',
   question TEXT NOT NULL COMMENT '问题或题干',
@@ -24,6 +40,7 @@ CREATE TABLE IF NOT EXISTS study_card (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_subject_category (subject, category),
+  KEY idx_chapter (chapter_id),
   KEY idx_sort (subject, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学习卡';
 

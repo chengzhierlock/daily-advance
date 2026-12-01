@@ -2,13 +2,16 @@ package com.chengzhi.dailyadvance.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.chengzhi.dailyadvance.dto.ChapterVO;
 import com.chengzhi.dailyadvance.dto.CompleteRequest;
 import com.chengzhi.dailyadvance.dto.TodayVO;
 import com.chengzhi.dailyadvance.entity.CardProgress;
+import com.chengzhi.dailyadvance.entity.Chapter;
 import com.chengzhi.dailyadvance.entity.Checkin;
 import com.chengzhi.dailyadvance.entity.DailyTask;
 import com.chengzhi.dailyadvance.entity.StudyCard;
 import com.chengzhi.dailyadvance.mapper.CardProgressMapper;
+import com.chengzhi.dailyadvance.mapper.ChapterMapper;
 import com.chengzhi.dailyadvance.mapper.CheckinMapper;
 import com.chengzhi.dailyadvance.mapper.DailyTaskMapper;
 import com.chengzhi.dailyadvance.mapper.StudyCardMapper;
@@ -43,6 +46,7 @@ public class StudyServiceImpl implements StudyService {
     @Autowired private CardProgressMapper progressMapper;
     @Autowired private DailyTaskMapper taskMapper;
     @Autowired private CheckinMapper checkinMapper;
+    @Autowired private ChapterMapper chapterMapper;
 
     /** 间隔重复：熟悉度 1→1天 2→3天 3→7天 4→14天 5→30天 6→60天 */
     private static final int[] INTERVAL_DAYS = {1, 3, 7, 14, 30, 60};
@@ -89,6 +93,17 @@ public class StudyServiceImpl implements StudyService {
         vo.setCheckedIn(todayCheckin != null);
         vo.setStreak(todayCheckin != null ? todayCheckin.getStreak() : latestStreak(subject));
         vo.setSubjects(buildSubjectSummary());
+        // 当前章信息（按章推进的核心展示）
+        Chapter current = chapterMapper.selectCurrentChapter(subject);
+        if (current != null) {
+            TodayVO.ChapterInfo info = new TodayVO.ChapterInfo();
+            info.setChapterId(current.getId());
+            info.setCategory(current.getCategory());
+            info.setChapterNo(current.getChapterNo());
+            info.setName(current.getName());
+            info.setLabel("第" + current.getChapterNo() + "章 " + current.getName());
+            vo.setCurrentChapter(info);
+        }
         return vo;
     }
 
@@ -110,19 +125,27 @@ public class StudyServiceImpl implements StudyService {
         return last == null ? 0 : last.getStreak();
     }
 
-    /** 任务包按科目懒生成：只有选到该科时才生成，三科互不干扰 */
+    /**
+     * 按章节顺序推进生成任务包：
+     * - 新学：只从「当前章」取 KNOWLEDGE 知识点，学完才进下一章，不跳章
+     * - 复习：该科所有到期卡片（复习按遗忘曲线，不受章节限制）
+     * - 练习：暂时关闭（用户当前只要过知识点，题目后置）
+     */
     private void ensureTasks(LocalDate today, String subject) {
         if (taskMapper.countByDate(today, subject) > 0) return;
 
+        // 复习：跨章，按到期日
         for (CardProgress p : progressMapper.selectDue(today, subject, maxReview)) {
             insertTask(today, subject, p.getCardId(), "REVIEW");
         }
-        for (StudyCard card : cardMapper.selectNewCards(subject, dailyNew)) {
-            insertTask(today, subject, card.getId(), "NEW");
+        // 新学：只从当前章取知识点
+        Chapter current = chapterMapper.selectCurrentChapter(subject);
+        if (current != null) {
+            for (StudyCard card : cardMapper.selectNewCardsByChapter(current.getId(), dailyNew)) {
+                insertTask(today, subject, card.getId(), "NEW");
+            }
         }
-        for (CardProgress p : progressMapper.selectFamiliar(subject, practiceCount)) {
-            insertTask(today, subject, p.getCardId(), "PRACTICE");
-        }
+        // 练习题暂时关闭（用户明确：先过知识，题目后置）
     }
 
     private void insertTask(LocalDate date, String subject, Long cardId, String type) {
@@ -264,5 +287,20 @@ public class StudyServiceImpl implements StudyService {
     public StudyCard getCardByTask(Long taskId) {
         DailyTask task = taskMapper.selectById(taskId);
         return task == null ? null : cardMapper.selectById(task.getCardId());
+    }
+
+    @Override
+    public List<ChapterVO> getChapters(String subjectParam) {
+        String subject = normalize(subjectParam);
+        List<ChapterVO> chapters = chapterMapper.selectChapterTree(subject);
+        Chapter current = chapterMapper.selectCurrentChapter(subject);
+        Long currentId = current == null ? null : current.getId();
+        for (ChapterVO ch : chapters) {
+            ch.setCurrent(ch.getChapterId().equals(currentId));
+            int total = ch.getTotal() == null ? 0 : ch.getTotal();
+            int learned = ch.getLearned() == null ? 0 : ch.getLearned();
+            ch.setPercent(total == 0 ? 0 : Math.round(learned * 100f / total));
+        }
+        return chapters;
     }
 }

@@ -1,5 +1,6 @@
 package com.chengzhi.dailyadvance.service;
 
+import com.chengzhi.dailyadvance.dto.ChapterVO;
 import com.chengzhi.dailyadvance.dto.CompleteRequest;
 import com.chengzhi.dailyadvance.dto.TodayVO;
 import com.chengzhi.dailyadvance.entity.Checkin;
@@ -28,4 +29,7 @@ public interface StudyService {
 
     /** 取某任务的卡片（供 AI 判分用） */
     StudyCard getCardByTask(Long taskId);
+
+    /** 章节树（带进度），供章节地图页 */
+    List<ChapterVO> getChapters(String subject);
 }
