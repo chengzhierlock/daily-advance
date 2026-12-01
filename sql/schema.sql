@@ -1,0 +1,71 @@
+-- daily-advance 建表脚本
+-- 执行：mysql -u root -p < sql/schema.sql
+-- 个人自用，单用户，无 user 表
+
+CREATE DATABASE IF NOT EXISTS daily_advance
+  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE daily_advance;
+
+-- 1. 学习卡（四科共用，subject 区分）
+CREATE TABLE IF NOT EXISTS study_card (
+  id BIGINT NOT NULL AUTO_INCREMENT COMMENT '卡片ID',
+  subject VARCHAR(20) NOT NULL COMMENT '科目: 408 / MATH / POLITICS',
+  category VARCHAR(50) DEFAULT NULL COMMENT '科目内分类: 数据结构/计组/OS/计网',
+  card_type VARCHAR(20) NOT NULL DEFAULT 'KNOWLEDGE' COMMENT 'KNOWLEDGE知识点 / QUESTION题目',
+  chapter VARCHAR(100) DEFAULT NULL COMMENT '章节',
+  question TEXT NOT NULL COMMENT '问题或题干',
+  answer TEXT NOT NULL COMMENT '答案或详解',
+  options JSON DEFAULT NULL COMMENT '选择题选项JSON数组',
+  difficulty TINYINT NOT NULL DEFAULT 2 COMMENT '1易 2中 3难',
+  sort_order INT NOT NULL DEFAULT 0 COMMENT '章节内顺序',
+  status TINYINT NOT NULL DEFAULT 1 COMMENT '1启用 0停用',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_subject_category (subject, category),
+  KEY idx_sort (subject, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='学习卡';
+
+-- 2. 卡片进度（单用户，每卡一行）
+CREATE TABLE IF NOT EXISTS card_progress (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  card_id BIGINT NOT NULL COMMENT '关联study_card.id',
+  familiarity TINYINT NOT NULL DEFAULT 0 COMMENT '熟悉度0-5',
+  next_review_at DATE DEFAULT NULL COMMENT '下次复习日期，NULL为未学过的新卡',
+  review_count INT NOT NULL DEFAULT 0,
+  wrong_count INT NOT NULL DEFAULT 0,
+  last_review_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_card_id (card_id),
+  KEY idx_next_review (next_review_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='卡片学习进度';
+
+-- 3. 每日任务包明细
+CREATE TABLE IF NOT EXISTS daily_task (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  task_date DATE NOT NULL COMMENT '任务日期',
+  card_id BIGINT NOT NULL,
+  task_type VARCHAR(20) NOT NULL COMMENT 'REVIEW / NEW / PRACTICE',
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / DONE',
+  result VARCHAR(20) DEFAULT NULL COMMENT 'AGAIN / HARD / GOOD / RIGHT / WRONG',
+  completed_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_date_card_type (task_date, card_id, task_type),
+  KEY idx_date_status (task_date, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='每日任务包';
+
+-- 4. 打卡记录（一天一行）
+CREATE TABLE IF NOT EXISTS checkin (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  checkin_date DATE NOT NULL COMMENT '打卡日期',
+  new_count INT NOT NULL DEFAULT 0,
+  review_count INT NOT NULL DEFAULT 0,
+  practice_count INT NOT NULL DEFAULT 0,
+  streak INT NOT NULL DEFAULT 1 COMMENT '连续打卡天数',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_checkin_date (checkin_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='每日打卡记录';
