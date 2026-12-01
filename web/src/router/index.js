@@ -9,7 +9,9 @@ import MaterialsView from '../views/MaterialsView.vue'
 const routes = [
   { path: '/', component: TodayView },
   { path: '/chapters', component: ChaptersView },
-  { path: '/materials', component: MaterialsView },
+  // 注意：不能叫 /materials —— 磁盘上真的存在 materials/ 目录，
+  // 浏览器访问 /study/daily/materials 会被 nginx 当成目录 301 + 403，进不到 SPA
+  { path: '/docs', component: MaterialsView },
   { path: '/study/:taskId', component: StudyView, meta: { fullscreen: true } },
   { path: '/progress', component: ProgressView },
   { path: '/cards', component: CardsView },
