@@ -10,7 +10,7 @@ USE daily_advance;
 -- 1. 章节骨架（按讲义/大纲，按章推进的依据）
 CREATE TABLE IF NOT EXISTS chapter (
   id BIGINT NOT NULL AUTO_INCREMENT,
-  subject VARCHAR(20) NOT NULL COMMENT '科目: 408 / MATH / POLITICS',
+  subject VARCHAR(20) NOT NULL COMMENT '科目: DS/CO/OS/CN/MATH/POLITICS',
   category VARCHAR(50) NOT NULL COMMENT '分类: 数据结构/操作系统/... 或 高等数学/线性代数/...',
   chapter_no INT NOT NULL COMMENT '分类内章序号',
   name VARCHAR(100) NOT NULL COMMENT '章节名',
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS chapter (
 -- 2. 学习卡（三科共用，subject 区分，挂到章节）
 CREATE TABLE IF NOT EXISTS study_card (
   id BIGINT NOT NULL AUTO_INCREMENT COMMENT '卡片ID',
-  subject VARCHAR(20) NOT NULL COMMENT '科目: 408 / MATH / POLITICS',
+  subject VARCHAR(20) NOT NULL COMMENT '科目: DS/CO/OS/CN/MATH/POLITICS',
   category VARCHAR(50) DEFAULT NULL COMMENT '科目内分类: 数据结构/计组/OS/计网',
   chapter_id BIGINT DEFAULT NULL COMMENT '归属章节 chapter.id',
   card_type VARCHAR(20) NOT NULL DEFAULT 'KNOWLEDGE' COMMENT 'KNOWLEDGE知识点 / QUESTION问答题（需AI判分）',
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS card_progress (
 CREATE TABLE IF NOT EXISTS daily_task (
   id BIGINT NOT NULL AUTO_INCREMENT,
   task_date DATE NOT NULL COMMENT '任务日期',
-  subject VARCHAR(20) NOT NULL DEFAULT '408' COMMENT '科目: 408 / MATH / POLITICS',
+  subject VARCHAR(20) NOT NULL DEFAULT 'DS' COMMENT '科目: DS/CO/OS/CN/MATH/POLITICS',
   card_id BIGINT NOT NULL,
   task_type VARCHAR(20) NOT NULL COMMENT 'REVIEW / NEW / PRACTICE',
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / DONE',
@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS daily_task (
 CREATE TABLE IF NOT EXISTS checkin (
   id BIGINT NOT NULL AUTO_INCREMENT,
   checkin_date DATE NOT NULL COMMENT '打卡日期',
-  subject VARCHAR(20) NOT NULL DEFAULT '408' COMMENT '科目: 408 / MATH / POLITICS',
+  subject VARCHAR(20) NOT NULL DEFAULT 'DS' COMMENT '科目: DS/CO/OS/CN/MATH/POLITICS',
   new_count INT NOT NULL DEFAULT 0,
   review_count INT NOT NULL DEFAULT 0,
   practice_count INT NOT NULL DEFAULT 0,
@@ -111,3 +111,17 @@ CREATE TABLE IF NOT EXISTS ai_review (
   KEY idx_task (task_id),
   KEY idx_card (card_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 判分记录';
+
+-- 6. 各科目每日任务配额（前端「设置」面板可改）
+CREATE TABLE IF NOT EXISTS subject_config (
+  subject VARCHAR(20) NOT NULL COMMENT '科目: DS/CO/OS/CN/MATH/POLITICS',
+  daily_new INT NOT NULL DEFAULT 4 COMMENT '每日新学知识点数',
+  max_review INT NOT NULL DEFAULT 20 COMMENT '每日复习上限',
+  practice_count INT NOT NULL DEFAULT 3 COMMENT '每日练习题数',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (subject)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='各科目每日任务配额';
+
+INSERT IGNORE INTO subject_config (subject, daily_new, max_review, practice_count) VALUES
+('DS', 4, 20, 3), ('CO', 4, 20, 3), ('OS', 4, 20, 3),
+('CN', 4, 20, 3), ('MATH', 4, 20, 3), ('POLITICS', 4, 20, 3);

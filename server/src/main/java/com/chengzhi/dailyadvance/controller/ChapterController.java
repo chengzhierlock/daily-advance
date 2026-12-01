@@ -17,7 +17,7 @@ public class ChapterController {
 
     /** 章节树（带进度），按科目 */
     @GetMapping
-    public Result<List<ChapterVO>> chapters(@RequestParam(required = false, defaultValue = "408") String subject) {
+    public Result<List<ChapterVO>> chapters(@RequestParam(required = false, defaultValue = "DS") String subject) {
         return Result.ok(studyService.getChapters(subject));
     }
 }

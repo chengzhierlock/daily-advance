@@ -19,7 +19,7 @@ public class CheckinController {
     private StudyService studyService;
 
     @GetMapping("/calendar")
-    public Result<List<Checkin>> calendar(@RequestParam(required = false, defaultValue = "408") String subject,
+    public Result<List<Checkin>> calendar(@RequestParam(required = false, defaultValue = "DS") String subject,
                                           @RequestParam int year, @RequestParam int month) {
         return Result.ok(studyService.getCalendar(subject, year, month));
     }

@@ -3,6 +3,7 @@ package com.chengzhi.dailyadvance.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.chengzhi.dailyadvance.dto.TodayVO;
 import com.chengzhi.dailyadvance.entity.DailyTask;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -16,6 +17,10 @@ public interface DailyTaskMapper extends BaseMapper<DailyTask> {
 
     @Select("SELECT COUNT(*) FROM daily_task WHERE task_date = #{today} AND subject = #{subject}")
     Long countByDate(@Param("today") LocalDate today, @Param("subject") String subject);
+
+    /** 只删今天还没做的任务（已完成的保留），配合每日任务量调整后重排 */
+    @Delete("DELETE FROM daily_task WHERE task_date = #{today} AND subject = #{subject} AND status = 'PENDING'")
+    int deletePending(@Param("today") LocalDate today, @Param("subject") String subject);
 
     @Select("SELECT t.id AS task_id, t.card_id AS card_id, t.task_type AS task_type, " +
             "t.status AS status, t.result AS result, " +

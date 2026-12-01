@@ -16,7 +16,7 @@ public class TodayVO {
     private int dailyNew;
     private List<TaskVO> tasks;
     private Progress progress;
-    /** 三科卡片数，供科目切换器显示角标：[{subject:'408', total:68, learned:6}, ...] */
+    /** 六科卡片数，供科目切换器显示角标：[{subject:'DS', total:68, learned:6}, ...] */
     private List<Map<String, Object>> subjects;
     /** 当前正在学的章节 */
     private ChapterInfo currentChapter;

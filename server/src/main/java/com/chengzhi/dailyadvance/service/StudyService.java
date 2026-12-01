@@ -5,6 +5,7 @@ import com.chengzhi.dailyadvance.dto.CompleteRequest;
 import com.chengzhi.dailyadvance.dto.TodayVO;
 import com.chengzhi.dailyadvance.entity.Checkin;
 import com.chengzhi.dailyadvance.entity.StudyCard;
+import com.chengzhi.dailyadvance.entity.SubjectConfig;
 
 import java.util.List;
 import java.util.Map;
@@ -32,4 +33,13 @@ public interface StudyService {
 
     /** 章节树（带进度），供章节地图页 */
     List<ChapterVO> getChapters(String subject);
+
+    /** 六科每日配额 */
+    List<SubjectConfig> getSubjectConfigs();
+
+    /** 更新某科配额（每日新学数等） */
+    void updateSubjectConfig(SubjectConfig config);
+
+    /** 按新配额重排今日未完成任务 */
+    void refreshToday(String subject);
 }

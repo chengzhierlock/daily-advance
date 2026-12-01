@@ -2,16 +2,16 @@
 
 考研每日推进系统 —— 像背单词那样每天推进，但为 408 / 数学一 / 政治这类"理解型学科"重新设计了打卡机制。
 
-个人自用，移动端优先。
+408 拆成**数据结构 / 计算机组成原理 / 操作系统 / 计算机网络**四门独立科目，加上数学一、政治，共六科，各科进度互不干扰。个人自用，移动端优先。
 
 ## 核心机制：任务包驱动型打卡
 
 背单词按"数量"打卡（今天背了 100 词），但一个 408 知识点要吃透 3 分钟，数量没有可比性。所以这里采用**任务包驱动**：
 
-- 首页顶部切换科目（408 / 数学一 / 政治），**每科独立任务包、独立打卡、独立连续天数**
+- 首页顶部切换科目（六科），**每科独立任务包、独立打卡、独立连续天数**
 - 每天首次打开某科自动生成该科任务包，含三部分：
   - **到期复习**（必做）：按 1/3/7/14/30/60 天间隔到期的卡片
-  - **新学卡片**（必做）：按章节顺序推进，默认每天 6 张
+  - **新学卡片**（必做）：按章节顺序推进，默认每天 4 张，可在首页「每日量」里按科目单独改
   - **练习题**（选做）：从已学卡片中抽取，不影响打卡
 - **该科复习全部清空 + 新学达标 → 该科自动打卡**，该科连续天数 +1，日历点亮
 - 不用手动点"打卡"按钮，完成标准明确
@@ -37,7 +37,7 @@ export DEEPSEEK_API_KEY=sk-你的key   # 启动后端前设置
 | 后端 | Spring Boot 3.2 + MyBatis-Plus 3.5.5 + MySQL 8 |
 | 前端 | Vue 3 + Vite 5 + Vant 4（移动端优先） |
 | AI | DeepSeek API（JDK 17 内置 HttpClient，零新增依赖） |
-| 数据库 | MySQL 8，五张表：学习卡 / 卡片进度 / 每日任务 / 打卡记录 / AI 判分记录 |
+| 数据库 | MySQL 8，七张表：章节 / 学习卡 / 卡片进度 / 每日任务 / 打卡记录 / AI 判分记录 / 科目配额 |
 | JDK | **Java 17**（Spring Boot 3.2 最低要求；服务器默认 JDK 8 不可用，须用 JDK 17 绝对路径） |
 
 ## 本地启动
@@ -47,11 +47,25 @@ export DEEPSEEK_API_KEY=sk-你的key   # 启动后端前设置
 ```bash
 mysql -u root -p < sql/schema.sql
 mysql -u root -p < sql/data-408-batch1.sql
+mysql -u root -p < sql/seed-chapters.sql
 ```
 
-`schema.sql` 会建 `daily_advance` 库和五张表；`data-408-batch1.sql` 导入 68 张 408 首批卡片。
+`schema.sql` 会建 `daily_advance` 库和七张表；`data-408-batch1.sql` 导入 68 张 408 首批卡片（subject 已是 DS/CO/OS/CN）；`seed-chapters.sql` 导入 57 章章节骨架并把卡片挂到章节。
 
-> 旧库升级（已有 MVP 数据）用 `mysql -u root -p < sql/migration-002-subject-ai.sql`，不要重复跑 `schema.sql`。
+> 旧库升级：408 → 四门的那次结构变更用 `mysql -u root -p < sql/migration-004-split-408.sql`，它会迁移历史任务与打卡、建 `subject_config` 表。不要重复跑 `schema.sql`。
+
+## 资料页
+
+底部「资料」Tab 直接看讲义，不用另找网盘：
+
+- 结构：科目 → 分组（每章 / 思维导图 / 逐节笔记 / 大纲）→ 文件
+- PDF 点开用手机自带阅读器；Markdown 已转成带样式的 HTML，手机上直接读
+- 清单由 `tools/build_materials.py` 扫描资料目录生成，**加资料不用改代码**：
+
+```bash
+python tools/build_materials.py --src "资料根目录" --out "输出目录"
+# 产出 manifest.json + files/，整体放到 web/study/daily/materials/ 即可
+```
 
 ### 2. 配置数据库密码
 
@@ -97,18 +111,21 @@ npm run dev
 ```
 daily-advance/
 ├── docs/                        产品形态与数据库设计
-├── sql/                         建表脚本 + 408 卡片数据
+├── sql/                         建表脚本 + 章节骨架 + 408 卡片数据 + 迁移脚本
+├── tools/
+│   └── build_materials.py       扫描资料目录 → manifest.json 与可直读的 HTML
 ├── server/                      Spring Boot 后端
 │   └── src/main/java/com/chengzhi/dailyadvance/
-│       ├── controller/          5 个 REST 接口组（含 AI）
+│       ├── controller/          6 个 REST 接口组（含 AI、科目配额）
 │       ├── service/             任务生成、间隔重复、自动打卡、DeepSeek 判分
 │       ├── mapper/              MyBatis-Plus Mapper
-│       ├── entity/              5 张表的实体
+│       ├── entity/              7 张表的实体
 │       └── dto/                 接口出入参
 └── web/                         Vue 3 移动端
     └── src/views/
-        ├── TodayView.vue        今日任务包（首页）
+        ├── TodayView.vue        今日任务包（首页，含「每日量」设置）
         ├── ChaptersView.vue     章节地图（按章推进）
+        ├── MaterialsView.vue    资料浏览（讲义 / 导图 / 大纲）
         ├── StudyView.vue        全屏卡片学习
         ├── ProgressView.vue     打卡日历与统计
         └── CardsView.vue        卡片浏览与新增
@@ -120,24 +137,31 @@ daily-advance/
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/today?subject=408` | 获取该科今日任务包（首次访问自动生成） |
+| GET | `/api/today?subject=DS` | 获取该科今日任务包（首次访问自动生成） |
 | POST | `/api/today/complete` | 提交 `{taskId, result, userAnswer?, aiScore?, aiFeedback?}`，触发该科自动打卡 |
-| GET | `/api/stats?subject=408` | 该科卡片总数 / 已学 / 已掌握 / 连续天数 |
-| GET | `/api/checkin/calendar?subject=408&year=&month=` | 该科当月打卡记录 |
+| POST | `/api/today/refresh?subject=DS` | 按新配额重排今天未完成的任务（改完每日量后调用） |
+| GET | `/api/chapters?subject=DS` | 该科章节树 + 每章进度 |
+| GET | `/api/stats?subject=DS` | 该科卡片总数 / 已学 / 已掌握 / 连续天数 |
+| GET | `/api/checkin/calendar?subject=DS&year=&month=` | 该科当月打卡记录 |
+| GET | `/api/config` | 六科每日配额 |
+| PUT | `/api/config` | 改某科配额 `{subject, dailyNew?, maxReview?, practiceCount?}` |
 | GET | `/api/cards?subject=&category=` | 卡片列表 |
 | POST | `/api/cards` | 新增卡片 |
 | GET | `/api/ai/status` | AI 是否可用（key 是否配置） |
 | POST | `/api/ai/grade` | 主观题判分 `{taskId, userAnswer}` |
 | POST | `/api/ai/ask` | AI 讲解/追问 `{cardId, question}` |
 
+`subject` 合法值：`DS` / `CO` / `OS` / `CN` / `MATH` / `POLITICS`（默认 `DS`）。
 `result` 合法值：`AGAIN` / `HARD` / `GOOD`（知识点卡），`WRONG` / `HARD` / `RIGHT`（题目卡）。
 
 ## 当前状态与后续
 
-- ✅ 三科隔离：各自任务包 / 打卡 / 连续天数，科目切换器 + localStorage 记忆
+- ✅ 六科隔离：408 拆成四门 + 数学一 + 政治，各自任务包 / 打卡 / 连续天数
+- ✅ 每日新学量可按科目自定义，保存后当天未完成任务立刻重排
+- ✅ 资料页：408 四门讲义按章浏览，大纲、真题考频、思维导图单独归类
 - ✅ AI 判分与讲解：DeepSeek 驱动，未配 key 自动降级
 - ✅ 408 已接入：68 张首批卡片，覆盖四科核心知识点
-- ⏳ 数学一、政治：逻辑与接口已就绪，卡片数据待填充
+- ⏳ 数学一、政治：章节骨架与接口已就绪，卡片与讲义待填充
 - ✅ 已部署上线：Spring Boot + MySQL + Nginx 静态托管，移动端可直接访问
 
 版权说明：卡片内容根据公开大纲与开源笔记整理提炼，仅供个人学习，请勿公开传播题库。

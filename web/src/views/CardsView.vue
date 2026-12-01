@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { showToast } from 'vant'
-import { getCards, createCard, getSubject } from '../api'
+import { getCards, createCard, getSubject, SUBJECTS, subjectName } from '../api'
 
 const cards = ref([])
 const subject = ref(getSubject())
@@ -10,7 +10,7 @@ const showAdd = ref(false)
 const loading = ref(false)
 
 const form = ref({
-  subject: '408',
+  subject: getSubject(),
   category: '',
   cardType: 'KNOWLEDGE',
   chapter: '',
@@ -19,9 +19,7 @@ const form = ref({
 })
 
 const subjectOptions = [
-  { text: '408', value: '408' },
-  { text: '数学一', value: 'MATH' },
-  { text: '政治', value: 'POLITICS' },
+  ...SUBJECTS.map((s) => ({ text: s.label, value: s.value })),
   { text: '全部', value: '' },
 ]
 
@@ -50,7 +48,7 @@ const save = async () => {
     showAdd.value = false
     showToast('卡片已添加')
     form.value = {
-      subject: subject.value || '408',
+      subject: subject.value || getSubject(),
       category: '',
       cardType: 'KNOWLEDGE',
       chapter: '',
@@ -82,7 +80,7 @@ const save = async () => {
     <div v-else-if="cards.length === 0" class="card muted">没有符合条件的卡片</div>
     <div v-for="card in cards" :key="card.id" class="card item-card">
       <div class="item-head">
-        <van-tag plain :type="card.subject === '408' ? 'primary' : 'default'">{{ card.subject }}</van-tag>
+        <van-tag plain type="primary">{{ subjectName(card.subject) }}</van-tag>
         <van-tag plain>{{ card.cardType === 'QUESTION' ? '题目' : '知识点' }}</van-tag>
         <span class="muted ellipsis">{{ card.category }} · {{ card.chapter }}</span>
       </div>
@@ -95,10 +93,8 @@ const save = async () => {
         <div class="form-title">新增学习卡</div>
         <van-field label="科目">
           <template #input>
-            <van-radio-group v-model="form.subject" direction="horizontal">
-              <van-radio name="408">408</van-radio>
-              <van-radio name="MATH">数学一</van-radio>
-              <van-radio name="POLITICS">政治</van-radio>
+            <van-radio-group v-model="form.subject" direction="horizontal" class="subject-radios">
+              <van-radio v-for="s in SUBJECTS" :key="s.value" :name="s.value">{{ s.short }}</van-radio>
             </van-radio-group>
           </template>
         </van-field>
@@ -124,6 +120,8 @@ const save = async () => {
 
 <style scoped>
 .filter-bar { position: sticky; top: 0; z-index: 5; background: #f7f8fa; }
+.subject-radios { flex-wrap: wrap; gap: 4px 0; }
+.subject-radios :deep(.van-radio) { margin-right: 14px; margin-bottom: 6px; }
 .item-card { padding: 13px 14px; }
 .item-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .ellipsis { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

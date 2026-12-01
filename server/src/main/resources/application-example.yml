@@ -15,7 +15,7 @@ mybatis-plus:
 
 # 每日任务包参数
 app:
-  daily-new: 6        # 每日新学卡片数
+  daily-new: 4        # 每日新学卡片数（也可在页面「设置」里按科目单独改）
   max-review: 20      # 每日复习上限，防爆
   practice-count: 3   # 每日练习题数
 
