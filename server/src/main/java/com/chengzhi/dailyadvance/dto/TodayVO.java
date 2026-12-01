@@ -4,16 +4,20 @@ import lombok.Data;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @Data
 public class TodayVO {
 
     private LocalDate date;
+    private String subject;
     private boolean checkedIn;
     private int streak;
     private int dailyNew;
     private List<TaskVO> tasks;
     private Progress progress;
+    /** 三科卡片数，供科目切换器显示角标：[{subject:'408', total:68, learned:6}, ...] */
+    private List<Map<String, Object>> subjects;
 
     @Data
     public static class TaskVO {
@@ -29,6 +33,9 @@ public class TodayVO {
         private String options;
         private String status;
         private String result;
+        private String userAnswer;
+        private Integer aiScore;
+        private String aiFeedback;
     }
 
     @Data

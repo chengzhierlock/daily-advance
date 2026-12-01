@@ -2,6 +2,7 @@ package com.chengzhi.dailyadvance.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.chengzhi.dailyadvance.dto.CompleteRequest;
 import com.chengzhi.dailyadvance.dto.TodayVO;
 import com.chengzhi.dailyadvance.entity.CardProgress;
 import com.chengzhi.dailyadvance.entity.Checkin;
@@ -20,7 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -41,14 +44,21 @@ public class StudyServiceImpl implements StudyService {
     @Autowired private DailyTaskMapper taskMapper;
     @Autowired private CheckinMapper checkinMapper;
 
+    /** 间隔重复：熟悉度 1→1天 2→3天 3→7天 4→14天 5→30天 6→60天 */
     private static final int[] INTERVAL_DAYS = {1, 3, 7, 14, 30, 60};
+    private static final String DEFAULT_SUBJECT = "408";
+
+    private String normalize(String subject) {
+        return (subject == null || subject.isBlank()) ? DEFAULT_SUBJECT : subject;
+    }
 
     @Override
-    public TodayVO getToday() {
+    public TodayVO getToday(String subjectParam) {
+        String subject = normalize(subjectParam);
         LocalDate today = LocalDate.now();
-        ensureTasks(today);
+        ensureTasks(today, subject);
 
-        List<TodayVO.TaskVO> tasks = taskMapper.selectTodayTasks(today);
+        List<TodayVO.TaskVO> tasks = taskMapper.selectTodayTasks(today, subject);
         TodayVO.Progress progress = new TodayVO.Progress();
         for (TodayVO.TaskVO task : tasks) {
             boolean done = "DONE".equals(task.getStatus());
@@ -69,59 +79,83 @@ public class StudyServiceImpl implements StudyService {
             }
         }
 
-        Checkin todayCheckin = checkinMapper.selectByDate(today);
+        Checkin todayCheckin = checkinMapper.selectByDate(today, subject);
         TodayVO vo = new TodayVO();
         vo.setDate(today);
+        vo.setSubject(subject);
         vo.setTasks(tasks);
         vo.setProgress(progress);
         vo.setDailyNew(dailyNew);
         vo.setCheckedIn(todayCheckin != null);
-        vo.setStreak(todayCheckin != null ? todayCheckin.getStreak() : latestStreak());
+        vo.setStreak(todayCheckin != null ? todayCheckin.getStreak() : latestStreak(subject));
+        vo.setSubjects(buildSubjectSummary());
         return vo;
     }
 
-    private int latestStreak() {
-        Checkin last = checkinMapper.selectOne(Wrappers.<Checkin>lambdaQuery()
-                .orderByDesc(Checkin::getCheckinDate).last("LIMIT 1"));
+    /** 三科卡片总数/已学数，供切换器角标 */
+    private List<Map<String, Object>> buildSubjectSummary() {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (String s : new String[]{"408", "MATH", "POLITICS"}) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("subject", s);
+            item.put("total", cardMapper.countBySubject(s));
+            item.put("learned", progressMapper.countLearnedBySubject(s));
+            result.add(item);
+        }
+        return result;
+    }
+
+    private int latestStreak(String subject) {
+        Checkin last = checkinMapper.selectLatestBySubject(subject);
         return last == null ? 0 : last.getStreak();
     }
 
-    private void ensureTasks(LocalDate today) {
-        if (taskMapper.countByDate(today) > 0) return;
+    /** 任务包按科目懒生成：只有选到该科时才生成，三科互不干扰 */
+    private void ensureTasks(LocalDate today, String subject) {
+        if (taskMapper.countByDate(today, subject) > 0) return;
 
-        for (CardProgress p : progressMapper.selectDue(today, maxReview)) {
-            insertTask(today, p.getCardId(), "REVIEW");
+        for (CardProgress p : progressMapper.selectDue(today, subject, maxReview)) {
+            insertTask(today, subject, p.getCardId(), "REVIEW");
         }
-        for (StudyCard card : cardMapper.selectNewCards(dailyNew)) {
-            insertTask(today, card.getId(), "NEW");
+        for (StudyCard card : cardMapper.selectNewCards(subject, dailyNew)) {
+            insertTask(today, subject, card.getId(), "NEW");
         }
-        for (CardProgress p : progressMapper.selectFamiliar(practiceCount)) {
-            insertTask(today, p.getCardId(), "PRACTICE");
+        for (CardProgress p : progressMapper.selectFamiliar(subject, practiceCount)) {
+            insertTask(today, subject, p.getCardId(), "PRACTICE");
         }
     }
 
-    private void insertTask(LocalDate date, Long cardId, String type) {
+    private void insertTask(LocalDate date, String subject, Long cardId, String type) {
         DailyTask task = new DailyTask();
         task.setTaskDate(date);
+        task.setSubject(subject);
         task.setCardId(cardId);
         task.setTaskType(type);
         task.setStatus("PENDING");
         try {
             taskMapper.insert(task);
         } catch (DuplicateKeyException ignored) {
-            // 同一天同一卡同一类型只生成一次
+            // 同日同科同卡同类型只生成一次
         }
     }
 
     @Override
     @Transactional
-    public void complete(Long taskId, String result) {
+    public String complete(CompleteRequest request) {
+        Long taskId = request.getTaskId();
+        String result = request.getResult();
         DailyTask task = taskMapper.selectById(taskId);
-        if (task == null || "DONE".equals(task.getStatus())) return;
+        if (task == null || "DONE".equals(task.getStatus())) {
+            return task == null ? DEFAULT_SUBJECT : task.getSubject();
+        }
+        String taskSubject = normalize(task.getSubject());
 
         task.setStatus("DONE");
         task.setResult(result);
         task.setCompletedAt(LocalDateTime.now());
+        if (request.getUserAnswer() != null) task.setUserAnswer(request.getUserAnswer());
+        if (request.getAiScore() != null) task.setAiScore(request.getAiScore());
+        if (request.getAiFeedback() != null) task.setAiFeedback(request.getAiFeedback());
         taskMapper.updateById(task);
 
         CardProgress progress = progressMapper.selectByCardId(task.getCardId());
@@ -163,41 +197,45 @@ public class StudyServiceImpl implements StudyService {
             progressMapper.updateById(progress);
         }
 
-        tryCheckin(today);
+        tryCheckin(today, taskSubject);
+        return taskSubject;
     }
 
-    private void tryCheckin(LocalDate today) {
-        if (checkinMapper.selectByDate(today) != null) return;
-        if (taskMapper.countPendingRequired(today) > 0) return;
+    /** 该科必做任务清零 → 该科自动打卡，连续天数独立计算 */
+    private void tryCheckin(LocalDate today, String subject) {
+        if (checkinMapper.selectByDate(today, subject) != null) return;
+        if (taskMapper.countPendingRequired(today, subject) > 0) return;
 
         Checkin checkin = new Checkin();
         checkin.setCheckinDate(today);
-        checkin.setNewCount(taskMapper.countDoneByType(today, "NEW").intValue());
-        checkin.setReviewCount(taskMapper.countDoneByType(today, "REVIEW").intValue());
-        checkin.setPracticeCount(taskMapper.countDoneByType(today, "PRACTICE").intValue());
+        checkin.setSubject(subject);
+        checkin.setNewCount(taskMapper.countDoneByType(today, subject, "NEW").intValue());
+        checkin.setReviewCount(taskMapper.countDoneByType(today, subject, "REVIEW").intValue());
+        checkin.setPracticeCount(taskMapper.countDoneByType(today, subject, "PRACTICE").intValue());
 
-        Checkin yesterday = checkinMapper.selectByDate(today.minusDays(1));
+        Checkin yesterday = checkinMapper.selectByDate(today.minusDays(1), subject);
         checkin.setStreak(yesterday == null ? 1 : yesterday.getStreak() + 1);
         checkinMapper.insert(checkin);
     }
 
     @Override
-    public Map<String, Object> getStats() {
+    public Map<String, Object> getStats(String subjectParam) {
+        String subject = normalize(subjectParam);
         Map<String, Object> stats = new HashMap<>();
-        stats.put("totalCards", cardMapper.selectCount(Wrappers.<StudyCard>lambdaQuery()
-                .eq(StudyCard::getStatus, 1)));
-        stats.put("learnedCards", progressMapper.selectCount(null));
-        stats.put("masteredCards", progressMapper.selectCount(Wrappers.<CardProgress>lambdaQuery()
-                .ge(CardProgress::getFamiliarity, 4)));
-        stats.put("streak", latestStreak());
+        stats.put("subject", subject);
+        stats.put("totalCards", cardMapper.countBySubject(subject));
+        stats.put("learnedCards", progressMapper.countLearnedBySubject(subject));
+        stats.put("masteredCards", progressMapper.countMasteredBySubject(subject));
+        stats.put("streak", latestStreak(subject));
         return stats;
     }
 
     @Override
-    public List<Checkin> getCalendar(int year, int month) {
+    public List<Checkin> getCalendar(String subjectParam, int year, int month) {
+        String subject = normalize(subjectParam);
         LocalDate start = LocalDate.of(year, month, 1);
         LocalDate end = start.withDayOfMonth(start.lengthOfMonth());
-        return checkinMapper.selectByMonth(start, end);
+        return checkinMapper.selectByMonth(subject, start, end);
     }
 
     @Override
@@ -220,5 +258,11 @@ public class StudyServiceImpl implements StudyService {
         if (card.getStatus() == null) card.setStatus(1);
         cardMapper.insert(card);
         return card.getId();
+    }
+
+    @Override
+    public StudyCard getCardByTask(Long taskId) {
+        DailyTask task = taskMapper.selectById(taskId);
+        return task == null ? null : cardMapper.selectById(task.getCardId());
     }
 }

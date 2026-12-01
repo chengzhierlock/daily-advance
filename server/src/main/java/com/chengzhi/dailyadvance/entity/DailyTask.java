@@ -16,10 +16,14 @@ public class DailyTask {
     private Long id;
 
     private LocalDate taskDate;
+    private String subject;
     private Long cardId;
     private String taskType;
     private String status;
     private String result;
+    private String userAnswer;
+    private Integer aiScore;
+    private String aiFeedback;
     private LocalDateTime completedAt;
     private LocalDateTime createdAt;
 }

@@ -18,5 +18,14 @@ app:
   max-review: 20
   practice-count: 3
 
+# DeepSeek AI（主观题判分 / 辅助理解）
+# API Key 通过服务器环境变量提供，不写在本文件里：
+#   systemd 服务里加 Environment="DEEPSEEK_API_KEY=你的key"
+ai:
+  deepseek:
+    base-url: https://api.deepseek.com
+    model: deepseek-flash
+    timeout-seconds: 90
+
 # 用法：复制本文件为 application-prod.yml 后填真实密码
 # application-prod.yml 已 gitignore，不会进仓库

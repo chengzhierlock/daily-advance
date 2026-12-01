@@ -1,9 +1,11 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
-import { getStats, getCalendar } from '../api'
+import { ref, onMounted, computed, watch } from 'vue'
+import { getStats, getCalendar, getSubject, SUBJECTS } from '../api'
+import SubjectSwitch from '../components/SubjectSwitch.vue'
 
 const stats = ref({})
 const checkins = ref([])
+const subject = ref(getSubject())
 const now = new Date()
 const year = now.getFullYear()
 const month = now.getMonth() + 1
@@ -26,22 +28,31 @@ const calendarDays = computed(() => {
 })
 
 const checkedThisMonth = computed(() => checkins.value.length)
+const subjectLabel = computed(() => SUBJECTS.find((s) => s.value === subject.value)?.label || subject.value)
 
-onMounted(async () => {
+const load = async () => {
   try {
-    stats.value = await getStats()
-    checkins.value = await getCalendar(year, month)
+    const [s, c] = await Promise.all([
+      getStats(subject.value),
+      getCalendar(year, month, subject.value),
+    ])
+    stats.value = s
+    checkins.value = c
   } catch (e) {
-    // 静默失败，页面显示空数据
+    // 静默失败
   }
-})
+}
+onMounted(load)
+watch(subject, load)
 </script>
 
 <template>
   <div class="page">
+    <SubjectSwitch v-model="subject" />
+
     <div class="card streak-card">
       <div class="streak-num">{{ stats.streak || 0 }}</div>
-      <div class="muted">当前连续打卡天数</div>
+      <div class="muted">{{ subjectLabel }} · 连续打卡天数</div>
       <div class="divider"></div>
       <div class="mini-stats">
         <div><div class="mini-num">{{ stats.totalCards || 0 }}</div><div class="muted">卡片总数</div></div>
@@ -70,8 +81,8 @@ onMounted(async () => {
     </div>
 
     <div class="card rule-card">
-      <div class="section-title" style="margin-top:0">打卡规则</div>
-      <div class="muted">到期复习全部清空 + 新学卡片达标 → 自动打卡。练习题选做，不影响打卡。</div>
+      <div class="section-title" style="margin-top:0">打卡规则（每科独立）</div>
+      <div class="muted">某科到期复习全部清空 + 新学卡片达标 → 该科自动打卡，连续天数独立计算。练习题选做，不影响打卡。</div>
     </div>
   </div>
 </template>

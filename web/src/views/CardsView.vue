@@ -1,10 +1,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { showToast } from 'vant'
-import { getCards, createCard } from '../api'
+import { getCards, createCard, getSubject } from '../api'
 
 const cards = ref([])
-const subject = ref('408')
+const subject = ref(getSubject())
 const category = ref('')
 const showAdd = ref(false)
 const loading = ref(false)

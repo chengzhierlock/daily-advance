@@ -16,6 +16,7 @@ public class Checkin {
     private Long id;
 
     private LocalDate checkinDate;
+    private String subject;
     private Integer newCount;
     private Integer reviewCount;
     private Integer practiceCount;

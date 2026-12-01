@@ -12,9 +12,17 @@ import java.util.List;
 @Mapper
 public interface CheckinMapper extends BaseMapper<Checkin> {
 
-    @Select("SELECT * FROM checkin WHERE checkin_date = #{date}")
-    Checkin selectByDate(@Param("date") LocalDate date);
+    /** 某科某天是否打卡 */
+    @Select("SELECT * FROM checkin WHERE checkin_date = #{date} AND subject = #{subject}")
+    Checkin selectByDate(@Param("date") LocalDate date, @Param("subject") String subject);
 
-    @Select("SELECT * FROM checkin WHERE checkin_date BETWEEN #{start} AND #{end} ORDER BY checkin_date")
-    List<Checkin> selectByMonth(@Param("start") LocalDate start, @Param("end") LocalDate end);
+    /** 某科最近一次打卡（取连续天数） */
+    @Select("SELECT * FROM checkin WHERE subject = #{subject} ORDER BY checkin_date DESC LIMIT 1")
+    Checkin selectLatestBySubject(@Param("subject") String subject);
+
+    /** 某科某月打卡记录 */
+    @Select("SELECT * FROM checkin WHERE subject = #{subject} AND checkin_date BETWEEN #{start} AND #{end} " +
+            "ORDER BY checkin_date")
+    List<Checkin> selectByMonth(@Param("subject") String subject,
+                                @Param("start") LocalDate start, @Param("end") LocalDate end);
 }
