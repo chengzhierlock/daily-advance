@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { SUBJECTS, getSubject } from '../api'
+import { SUBJECTS, getSubject, getMaterialsManifest } from '../api'
 
 const base = import.meta.env.BASE_URL
 const manifest = ref(null)
@@ -42,6 +42,8 @@ const load = async () => {
   try {
     manifest.value = await getMaterialsManifest()
   } catch (e) {
+    // 静默失败会让人误以为"资料没上传"，控制台留一条线索
+    console.error('[materials] manifest 加载失败：', e)
     failed.value = true
   } finally {
     loading.value = false
