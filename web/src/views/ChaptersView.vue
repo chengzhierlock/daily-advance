@@ -42,6 +42,11 @@ onMounted(load)
 watch(subject, load)
 
 const goToday = () => router.push('/')
+
+// 点章节进入该章卡片列表
+const openChapter = (ch) => {
+  router.push({ path: `/chapter/${ch.chapterId}`, query: { label: ch.label, subject: subject.value } })
+}
 </script>
 
 <template>
@@ -71,6 +76,7 @@ const goToday = () => router.push('/')
           :key="ch.chapterId"
           class="card chapter-card"
           :class="{ current: ch.current, empty: ch.total === 0 }"
+          @click="openChapter(ch)"
         >
           <div class="chapter-head">
             <span class="chapter-label">{{ ch.label }}</span>
@@ -78,6 +84,7 @@ const goToday = () => router.push('/')
             <van-tag v-else-if="ch.total > 0 && ch.learned >= ch.total" type="primary" size="small" plain>已过完</van-tag>
             <van-tag v-else-if="ch.total === 0" size="small" plain>待填充</van-tag>
             <span v-else class="muted chapter-count">{{ ch.learned }}/{{ ch.total }}</span>
+            <van-icon name="arrow" class="chev" />
           </div>
           <van-progress
             v-if="ch.total > 0"
@@ -113,7 +120,9 @@ const goToday = () => router.push('/')
 .group { margin-top: 16px; }
 .group-title { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 8px; font-size: 14px; font-weight: 500; color: #323233; }
 .group-title .muted { font-size: 12px; font-weight: 400; }
-.chapter-card { padding: 11px 13px; margin-bottom: 8px; }
+.chapter-card { padding: 11px 13px; margin-bottom: 8px; cursor: pointer; touch-action: manipulation; }
+.chapter-card:active { background: #f2f3f5; }
+.chev { color: #c8c9cc; font-size: 14px; }
 .chapter-card.current { border: 1px solid #07c160; background: #f0fdf4; }
 .chapter-card.empty { opacity: .65; }
 .chapter-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }

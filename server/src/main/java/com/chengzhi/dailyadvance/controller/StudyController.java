@@ -44,8 +44,16 @@ public class StudyController {
 
     @GetMapping("/cards")
     public Result<List<StudyCard>> cards(@RequestParam(required = false) String subject,
-                                         @RequestParam(required = false) String category) {
-        return Result.ok(studyService.listCards(subject, category));
+                                         @RequestParam(required = false) String category,
+                                         @RequestParam(required = false) Long chapterId) {
+        return Result.ok(studyService.listCards(subject, category, chapterId));
+    }
+
+    /** 某天某科的学习详情，供进度页点日历格子 */
+    @GetMapping("/day")
+    public Result<Map<String, Object>> day(@RequestParam(required = false, defaultValue = "DS") String subject,
+                                           @RequestParam String date) {
+        return Result.ok(studyService.getDayDetail(subject, java.time.LocalDate.parse(date)));
     }
 
     @PostMapping("/cards")

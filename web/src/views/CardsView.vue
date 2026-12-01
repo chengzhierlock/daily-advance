@@ -8,6 +8,13 @@ const subject = ref(getSubject())
 const category = ref('')
 const showAdd = ref(false)
 const loading = ref(false)
+// 点卡片展开/收起答案
+const expanded = ref(new Set())
+const toggle = (id) => {
+  const next = new Set(expanded.value)
+  next.has(id) ? next.delete(id) : next.add(id)
+  expanded.value = next
+}
 
 const form = ref({
   subject: getSubject(),
@@ -78,14 +85,21 @@ const save = async () => {
 
     <van-loading v-if="loading" size="20px" class="loading" />
     <div v-else-if="cards.length === 0" class="card muted">没有符合条件的卡片</div>
-    <div v-for="card in cards" :key="card.id" class="card item-card">
+    <div
+      v-for="card in cards"
+      :key="card.id"
+      class="card item-card"
+      :class="{ open: expanded.has(card.id) }"
+      @click="toggle(card.id)"
+    >
       <div class="item-head">
         <van-tag plain type="primary">{{ subjectName(card.subject) }}</van-tag>
         <van-tag plain>{{ card.cardType === 'QUESTION' ? '题目' : '知识点' }}</van-tag>
         <span class="muted ellipsis">{{ card.category }} · {{ card.chapter }}</span>
+        <van-icon :name="expanded.has(card.id) ? 'arrow-up' : 'arrow-down'" class="chev" />
       </div>
       <div class="item-q">{{ card.question }}</div>
-      <div class="item-a muted">{{ card.answer }}</div>
+      <div class="item-a muted" :class="{ full: expanded.has(card.id) }">{{ card.answer }}</div>
     </div>
 
     <van-popup v-model:show="showAdd" position="bottom" round style="height: 82%">
@@ -122,11 +136,15 @@ const save = async () => {
 .filter-bar { position: sticky; top: 0; z-index: 5; background: #f7f8fa; }
 .subject-radios { flex-wrap: wrap; gap: 4px 0; }
 .subject-radios :deep(.van-radio) { margin-right: 14px; margin-bottom: 6px; }
-.item-card { padding: 13px 14px; }
+.item-card { padding: 13px 14px; cursor: pointer; touch-action: manipulation; }
+.item-card:active { background: #f2f3f5; }
+.item-card.open { border-left: 3px solid #1989fa; }
+.chev { color: #c8c9cc; font-size: 14px; flex-shrink: 0; }
 .item-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .ellipsis { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-q { font-size: 14px; line-height: 1.5; margin-bottom: 6px; }
 .item-a { font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.item-a.full { display: block; overflow: visible; white-space: pre-wrap; line-height: 1.7; margin-top: 4px; padding-top: 8px; border-top: 1px dashed #ebedf0; }
 .loading { display: block; text-align: center; padding: 40px 0; }
 .form { padding: 16px; height: 100%; overflow-y: auto; }
 .form-title { font-size: 16px; font-weight: 500; text-align: center; margin-bottom: 16px; }

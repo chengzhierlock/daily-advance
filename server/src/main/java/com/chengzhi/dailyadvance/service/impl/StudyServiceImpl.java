@@ -281,7 +281,7 @@ public class StudyServiceImpl implements StudyService {
     }
 
     @Override
-    public List<StudyCard> listCards(String subject, String category) {
+    public List<StudyCard> listCards(String subject, String category, Long chapterId) {
         LambdaQueryWrapper<StudyCard> query = Wrappers.<StudyCard>lambdaQuery()
                 .eq(StudyCard::getStatus, 1);
         if (subject != null && !subject.isBlank()) {
@@ -290,8 +290,57 @@ public class StudyServiceImpl implements StudyService {
         if (category != null && !category.isBlank()) {
             query.eq(StudyCard::getCategory, category);
         }
+        if (chapterId != null) {
+            query.eq(StudyCard::getChapterId, chapterId);
+        }
         query.orderByAsc(StudyCard::getSortOrder);
         return cardMapper.selectList(query);
+    }
+
+    @Override
+    public Map<String, Object> getDayDetail(String subject, LocalDate date) {
+        List<TodayVO.TaskVO> tasks = taskMapper.selectTodayTasks(date, subject);
+        Checkin ck = checkinMapper.selectByDate(date, subject);
+
+        int newTotal = 0, newDone = 0, reviewTotal = 0, reviewDone = 0, done = 0;
+        for (TodayVO.TaskVO t : tasks) {
+            boolean isDone = "DONE".equals(t.getStatus());
+            if (isDone) done++;
+            if ("NEW".equals(t.getTaskType())) {
+                newTotal++;
+                if (isDone) newDone++;
+            } else if ("REVIEW".equals(t.getTaskType())) {
+                reviewTotal++;
+                if (isDone) reviewDone++;
+            }
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("date", date.toString());
+        result.put("subject", subject);
+        result.put("checked", ck != null);
+        result.put("total", tasks.size());
+        result.put("done", done);
+        result.put("newTotal", newTotal);
+        result.put("newDone", newDone);
+        result.put("reviewTotal", reviewTotal);
+        result.put("reviewDone", reviewDone);
+        // 只回传展示需要的字段，避免把整张卡（含答案、AI 反馈）都塞进日历弹层
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (TodayVO.TaskVO t : tasks) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("taskId", t.getTaskId());
+            item.put("cardId", t.getCardId());
+            item.put("taskType", t.getTaskType());
+            item.put("cardType", t.getCardType());
+            item.put("chapter", t.getChapter());
+            item.put("question", t.getQuestion());
+            item.put("status", t.getStatus());
+            item.put("result", t.getResult());
+            items.add(item);
+        }
+        result.put("items", items);
+        return result;
     }
 
     @Override

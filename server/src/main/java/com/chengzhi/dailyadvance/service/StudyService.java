@@ -24,7 +24,11 @@ public interface StudyService {
     /** 按科目查打卡日历 */
     List<Checkin> getCalendar(String subject, int year, int month);
 
-    List<StudyCard> listCards(String subject, String category);
+    /** 卡片列表：可按科目 / 分类 / 章节筛选（章节用于章节页点进去看本章卡片） */
+    List<StudyCard> listCards(String subject, String category, Long chapterId);
+
+    /** 某天某科的学习详情（进度页点日历格子查看） */
+    Map<String, Object> getDayDetail(String subject, java.time.LocalDate date);
 
     Long createCard(StudyCard card);
 

@@ -45,6 +45,10 @@ export const getCards = (params) => request.get('/cards', { params }).then((r) =
 export const createCard = (data) => request.post('/cards', data).then((r) => r.data.data)
 export const getChapters = (subject = subj()) => request.get('/chapters', { params: { subject } }).then((r) => r.data.data)
 
+// 某天某科的学习详情（进度页点日历格子）
+export const getDayDetail = (subject, date) =>
+  request.get('/day', { params: { subject, date } }).then((r) => r.data.data)
+
 // 各科每日任务量配置
 export const getConfigs = () => request.get('/config').then((r) => r.data.data)
 export const saveConfig = (subject, payload) =>
