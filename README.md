@@ -46,12 +46,21 @@ export DEEPSEEK_API_KEY=sk-你的key   # 启动后端前设置
 
 ```bash
 mysql -u root -p < sql/schema.sql
-mysql -u root -p < sql/data-408-batch1.sql
 mysql -u root -p < sql/seed-chapters.sql
+# 408 四门卡片（顺序执行，共 490 张）
+mysql -u root -p < sql/data-408-ds.sql
+mysql -u root -p < sql/data-408-co.sql
+mysql -u root -p < sql/data-408-co2.sql
+mysql -u root -p < sql/data-408-os.sql
+mysql -u root -p < sql/data-408-os2.sql
+mysql -u root -p < sql/data-408-cn.sql
+mysql -u root -p < sql/data-408-cn2.sql
 ```
 
-`schema.sql` 会建 `daily_advance` 库和七张表；`data-408-batch1.sql` 导入 68 张 408 首批卡片（subject 已是 DS/CO/OS/CN）；`seed-chapters.sql` 导入 57 章章节骨架并把卡片挂到章节。
+`schema.sql` 会建 `daily_advance` 库和七张表；`seed-chapters.sql` 导入 57 章章节骨架；`data-408-*.sql` 是按 2027 年 408 大纲逐条覆盖的知识卡（DS 140 / CO 126 / OS 115 / CN 109），每张卡都绑定了 `chapter_id`，每日任务按“当前章”推进。
 
+> 卡片文件用固定 id 区间（DS 10001+、CO 20001+、OS 30001+、CN 40001+）写入，脚本开头会清掉本科目旧卡及对应进度，因此**可以重复执行**；重跑只影响卡片本身，不影响 `checkin` 打卡记录。旧的 `sql/archive/data-408-batch1.sql` 已被这七个文件取代，不要再执行。
+>
 > 旧库升级：408 → 四门的那次结构变更用 `mysql -u root -p < sql/migration-004-split-408.sql`，它会迁移历史任务与打卡、建 `subject_config` 表。不要重复跑 `schema.sql`。
 
 ## 资料页

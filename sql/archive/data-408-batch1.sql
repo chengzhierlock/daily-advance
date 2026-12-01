@@ -1,3 +1,5 @@
+-- 已废弃：被 sql/data-408-{ds,co,co2,os,os2,cn,cn2}.sql 取代（490 张、带 chapter_id）。保留仅供历史参考，勿再执行。
+
 -- 408 四门首批学习卡（subject：DS 数据结构 / CO 计组 / OS 操作系统 / CN 计算机网络）（根据已整理的 408 大纲与思维导图笔记提炼）
 -- 执行：mysql -u root -p < sql/data-408-batch1.sql
 -- 可重复执行前先清空：DELETE FROM study_card WHERE subject IN ('DS','CO','OS','CN');
