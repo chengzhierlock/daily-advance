@@ -76,7 +76,7 @@ mvn spring-boot:run
 > ```bash
 > JAVA_HOME="C:\Program Files\Java\jdk-17" mvn package -DskipTests
 > ```
-> 服务器上默认 `/usr/bin/java` 也是 JDK 8，务必用绝对路径 `/usr/lib/jvm/java-17-openjdk-amd64/bin/java` 启动。详见 [`deploy/DEPLOY-JDK17.md`](deploy/DEPLOY-JDK17.md)。
+> 服务器上默认 `/usr/bin/java` 也可能是 JDK 8，务必用绝对路径 `/usr/lib/jvm/java-17-openjdk-amd64/bin/java` 启动。
 
 ### 4. 启动前端
 
@@ -108,10 +108,13 @@ daily-advance/
 └── web/                         Vue 3 移动端
     └── src/views/
         ├── TodayView.vue        今日任务包（首页）
+        ├── ChaptersView.vue     章节地图（按章推进）
         ├── StudyView.vue        全屏卡片学习
         ├── ProgressView.vue     打卡日历与统计
         └── CardsView.vue        卡片浏览与新增
 ```
+
+> 部署配置（nginx / systemd / 生产配置 / 部署文档）含服务器信息与数据库密码，按约定**不入库**，只保留在本地。
 
 ## 接口一览
 
@@ -135,6 +138,6 @@ daily-advance/
 - ✅ AI 判分与讲解：DeepSeek 驱动，未配 key 自动降级
 - ✅ 408 已接入：68 张首批卡片，覆盖四科核心知识点
 - ⏳ 数学一、政治：逻辑与接口已就绪，卡片数据待填充
-- ⏳ 部署到服务器：后端打 jar + MySQL + Nginx 静态托管
+- ✅ 已部署上线：Spring Boot + MySQL + Nginx 静态托管，移动端可直接访问
 
 版权说明：卡片内容根据公开大纲与开源笔记整理提炼，仅供个人学习，请勿公开传播题库。

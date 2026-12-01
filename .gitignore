@@ -1,7 +1,12 @@
 # 本地/生产数据库配置（密码不入库，按约定）
 server/src/main/resources/application.yml
 server/src/main/resources/application-prod.yml
-deploy/application-prod.yml
+application-prod.yml
+
+# 部署相关：服务器 IP、密码、nginx、systemd、部署文档一律只留本地
+deploy/
+*.tar.gz
+*.tar
 
 # Java
 target/
