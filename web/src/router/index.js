@@ -14,6 +14,7 @@ const routes = [
 ]
 
 export default createRouter({
-  history: createWebHistory(),
+  // 与 vite base 保持一致：部署在 /study/daily/ 前缀下
+  history: createWebHistory('/study/daily/'),
   routes,
 })

@@ -1,7 +1,8 @@
 import axios from 'axios'
 
 const request = axios.create({
-  baseURL: '/api',
+  // 部署前缀 /study/daily/，由 nginx 反代到后端 /api/
+  baseURL: '/study/daily/api',
   // AI 判分/讲解可能较慢，单独放宽超时
   timeout: 120000,
 })
