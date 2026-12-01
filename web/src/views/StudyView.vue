@@ -28,6 +28,8 @@ const askAnswer = ref('')
 
 const current = computed(() => tasks.value[currentIndex.value])
 const isEssay = computed(() => current.value?.cardType === 'QUESTION')
+// 已完成的卡片：进入即回看模式，只展示答案，不再提交熟悉度
+const isDone = computed(() => current.value?.status === 'DONE')
 
 const options = computed(() => {
   const raw = current.value?.options
@@ -68,7 +70,8 @@ watch(currentIndex, initCurrent)
 
 function initCurrent() {
   const t = current.value
-  showAnswer.value = false
+  // 回看已完成卡片时直接展开答案
+  showAnswer.value = !!t && t.status === 'DONE'
   gradeResult.value = null
   askAnswer.value = ''
   askQuestion.value = ''
@@ -118,7 +121,7 @@ const doAsk = async () => {
 }
 
 const submit = async (result) => {
-  if (submitting.value || !current.value) return
+  if (submitting.value || !current.value || isDone.value) return
   // 主观题若未作答，提醒但不强制（可手动判分）
   if (isEssay.value && !userAnswer.value.trim()) {
     showToast('建议先作答，或直接选择熟悉度')
@@ -183,7 +186,7 @@ const verdictText = computed(() => {
           class="answer-field"
         />
         <van-button
-          v-if="aiAvailable"
+          v-if="aiAvailable && !isDone"
           block
           size="small"
           type="primary"
@@ -192,7 +195,7 @@ const verdictText = computed(() => {
           class="grade-btn"
           @click="doGrade"
         >AI 判分</van-button>
-        <div v-else class="ai-tip">{{ aiStatusMsg }}</div>
+        <div v-else-if="!isDone" class="ai-tip">{{ aiStatusMsg }}</div>
       </div>
 
       <!-- AI 判分结果 -->
@@ -246,7 +249,10 @@ const verdictText = computed(() => {
       </div>
     </div>
 
-    <div v-if="showAnswer || !isEssay || gradeResult" class="actions">
+    <div v-if="isDone" class="actions">
+      <van-button block type="primary" @click="router.push('/')">已完成 · 返回今日任务</van-button>
+    </div>
+    <div v-else-if="showAnswer || !isEssay || gradeResult" class="actions">
       <van-button
         v-for="btn in buttons"
         :key="btn.result"
@@ -262,7 +268,7 @@ const verdictText = computed(() => {
 </template>
 
 <style scoped>
-.study-shell { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; background: #f7f8fa; }
+.study-shell { display: flex; flex-direction: column; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; background: #f7f8fa; }
 .study-head { display: flex; align-items: center; gap: 6px; padding: 14px 16px; font-size: 14px; color: #646566; flex-shrink: 0; }
 .study-card { flex: 1; margin: 0 12px; background: #fff; border-radius: 12px; padding: 18px; overflow-y: auto; }
 .tags { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -293,6 +299,6 @@ const verdictText = computed(() => {
 .ask-panel { margin-top: 10px; }
 .ask-input { background: #f7f8fa; border-radius: 8px; margin-bottom: 8px; }
 .ask-answer { margin-top: 10px; padding: 10px 12px; background: #f0f7ff; border-radius: 8px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; color: #323233; }
-.actions { padding: 12px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.actions { padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
 .hint { text-align: center; padding: 16px; flex-shrink: 0; }
 </style>

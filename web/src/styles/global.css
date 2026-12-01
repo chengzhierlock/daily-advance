@@ -2,6 +2,16 @@
   box-sizing: border-box;
 }
 
+/* 移动端：去掉双击缩放判定，点击响应更跟手（避免"要点两次才有反应"） */
+button,
+a,
+[role='button'],
+.card,
+.subject-btn,
+.ask-toggle {
+  touch-action: manipulation;
+}
+
 html,
 body {
   margin: 0;

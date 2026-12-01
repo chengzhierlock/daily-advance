@@ -40,7 +40,7 @@ const groups = computed(() => {
 
 const doneCount = (tasks) => tasks.filter((t) => t.status === 'DONE').length
 const goStudy = (task) => {
-  if (task.status === 'DONE') return
+  // 已完成的卡片也允许点进去回看（复习模式，不重复提交）
   router.push(`/study/${task.taskId}`)
 }
 const subjectLabel = computed(() => SUBJECTS.find((s) => s.value === subject.value)?.label || subject.value)
