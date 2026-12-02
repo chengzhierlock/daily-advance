@@ -22,6 +22,22 @@ public interface StudyCardMapper extends BaseMapper<StudyCard> {
             "ORDER BY sort_order LIMIT #{limit}")
     List<StudyCard> selectNewCardsByChapter(@Param("chapterId") Long chapterId, @Param("limit") int limit);
 
+    /**
+     * 取练习题：只出「该章知识点已全部学完」的章节的题，按章序 + 章内顺序。
+     * 已做过的（card_progress 有记录）不再出；跨章取，保证知识点学完就能练。
+     */
+    @Select("SELECT q.* FROM study_card q " +
+            "INNER JOIN chapter ch ON ch.id = q.chapter_id " +
+            "WHERE q.status = 1 AND q.card_type = 'QUESTION' AND ch.subject = #{subject} " +
+            "AND q.id NOT IN (SELECT card_id FROM card_progress) " +
+            "AND NOT EXISTS (" +
+            "  SELECT 1 FROM study_card k WHERE k.chapter_id = q.chapter_id " +
+            "  AND k.status = 1 AND k.card_type = 'KNOWLEDGE' " +
+            "  AND k.id NOT IN (SELECT card_id FROM card_progress)" +
+            ") " +
+            "ORDER BY ch.sort_order, q.sort_order LIMIT #{limit}")
+    List<StudyCard> selectPracticeCards(@Param("subject") String subject, @Param("limit") int limit);
+
     /** 按科目统计卡片数 */
     @Select("SELECT COUNT(*) FROM study_card WHERE status = 1 AND subject = #{subject}")
     Long countBySubject(@Param("subject") String subject);

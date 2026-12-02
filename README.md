@@ -57,7 +57,14 @@ mysql -u root -p < sql/data-408-cn.sql
 mysql -u root -p < sql/data-408-cn2.sql
 # 补充卡：大纲内 6 条漏项 + 3 条「了解」卡
 mysql -u root -p < sql/data-408-supplement.sql
+# 练习题：每章 3 道，学完该章知识点后才进入每日任务
+mysql -u root -p < sql/data-408-ds-quiz.sql
+mysql -u root -p < sql/data-408-co-quiz.sql
+mysql -u root -p < sql/data-408-os-quiz.sql
+mysql -u root -p < sql/data-408-cn-quiz.sql
 ```
+
+练习题是 `card_type='QUESTION'`，不出现在「新学」里，而是等某章知识点全部学完后，按 `subject_config.practice_count`（默认 3）进入当天的 `PRACTICE` 任务，作答后由 AI 按得分点判分。
 
 `schema.sql` 会建 `daily_advance` 库和七张表；`seed-chapters.sql` 导入 57 章章节骨架；`data-408-*.sql` 是按 2027 年 408 大纲逐条覆盖的知识卡（DS 140 / CO 126 / OS 115 / CN 109），每张卡都绑定了 `chapter_id`，每日任务按“当前章”推进。
 

@@ -164,7 +164,14 @@ public class StudyServiceImpl implements StudyService {
                 }
             }
         }
-        // 练习题暂时关闭（用户明确：先过知识，题目后置）
+        // 练习：只出"该章知识点已全部学完"的题，按章节顺序取，避免没学就做题
+        int practiceNeed = Math.max(0, quota.getPracticeCount()
+                - taskMapper.countDoneByType(today, subject, "PRACTICE").intValue());
+        if (practiceNeed > 0) {
+            for (StudyCard card : cardMapper.selectPracticeCards(subject, practiceNeed)) {
+                insertTask(today, subject, card.getId(), "PRACTICE");
+            }
+        }
     }
 
     private void insertTask(LocalDate date, String subject, Long cardId, String type) {
