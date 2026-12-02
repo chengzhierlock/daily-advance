@@ -47,7 +47,7 @@ export DEEPSEEK_API_KEY=sk-你的key   # 启动后端前设置
 ```bash
 mysql -u root -p < sql/schema.sql
 mysql -u root -p < sql/seed-chapters.sql
-# 408 四门卡片（顺序执行，共 490 张）
+# 408 四门卡片（顺序执行，共 499 张）
 mysql -u root -p < sql/data-408-ds.sql
 mysql -u root -p < sql/data-408-co.sql
 mysql -u root -p < sql/data-408-co2.sql
@@ -55,6 +55,8 @@ mysql -u root -p < sql/data-408-os.sql
 mysql -u root -p < sql/data-408-os2.sql
 mysql -u root -p < sql/data-408-cn.sql
 mysql -u root -p < sql/data-408-cn2.sql
+# 补充卡：大纲内 6 条漏项 + 3 条「了解」卡
+mysql -u root -p < sql/data-408-supplement.sql
 ```
 
 `schema.sql` 会建 `daily_advance` 库和七张表；`seed-chapters.sql` 导入 57 章章节骨架；`data-408-*.sql` 是按 2027 年 408 大纲逐条覆盖的知识卡（DS 140 / CO 126 / OS 115 / CN 109），每张卡都绑定了 `chapter_id`，每日任务按“当前章”推进。
